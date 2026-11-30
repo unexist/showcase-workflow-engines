@@ -73,33 +73,37 @@ requests:
         requests:
             schedule_success:
                 method: POST
-                url: "{{todo_host}}/api/workflow/success"
+                url: "{{todo_host}}/api/workflow"
                 body:
                     type: json
                     data:
-                        description: string
-                        done: true
-                        title: string
+                        workflow: success
+                        todo:
+                            description: string
+                            done: true
+                            title: string
 
 
             schedule_fail:
                 method: POST
-                url: "{{todo_host}}/api/workflow/fail"
+                url: "{{todo_host}}/api/workflow"
                 body:
                     type: json
                     data:
-                        description: string
-                        done: true
-                        title: string
+                        workflow: fail
+                        todo:
+                            description: string
+                            done: true
+                            title: string
 
             metadata:
                 method: GET
-                url: "{{todo_host}}/api/workflow/{{ response('schedule') | jsonpath('$.id') }}"
+                url: "{{todo_host}}/api/workflow/{{ response('schedule_success') | jsonpath('$.id') }}"
 
             terminate:
                 method: PATCH
-                url: "{{todo_host}}/api/workflow/{{ response('schedule') | jsonpath('$.id') }}"
+                url: "{{todo_host}}/api/workflow/{{ response('schedule_success') | jsonpath('$.id') }}"
 
             purge:
                 method: DELETE
-                url: "{{todo_host}}/api/workflow/{{ response('schedule') | jsonpath('$.id') }}"
+                url: "{{todo_host}}/api/workflow/{{ response('schedule_success') | jsonpath('$.id') }}"
