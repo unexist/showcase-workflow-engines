@@ -71,9 +71,20 @@ requests:
 
     workflow:
         requests:
-            schedule:
+            schedule_success:
                 method: POST
-                url: "{{todo_host}}/api/workflow"
+                url: "{{todo_host}}/api/workflow/success"
+                body:
+                    type: json
+                    data:
+                        description: string
+                        done: true
+                        title: string
+
+
+            schedule_fail:
+                method: POST
+                url: "{{todo_host}}/api/workflow/fail"
                 body:
                     type: json
                     data:
