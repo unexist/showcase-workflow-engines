@@ -19,16 +19,16 @@ use dapr::workflow::{
 };
 
 pub const TEST_WORKFLOW: &str = "TestWorkflow";
-const TEST_ACTIVITY: &str = "TestActivity";
+const TEST_EVENT: &str = "TestEvent";
+const SUCCESS_ACTIVITY: &str = "SuccessActivity";
 const FAIL_ACTIVITY: &str = "FailActivity";
-const TEST_EVENT: &str = "testEvent";
 
 static STAGE: AtomicI32 = AtomicI32::new(0);
 static FAIL_ACTIVITY_TRIES: AtomicI32 = AtomicI32::new(0);
 
 async fn test_workflow(ctx: WorkflowContext) -> dapr::workflow::Result<Option<String>> {
     let input: i32 = ctx.get_input_typed()?;
-    let _: String = ctx.call_activity_typed(TEST_ACTIVITY, input).await?;
+    let _: String = ctx.call_activity_typed(SUCCESS_ACTIVITY, input).await?;
 
     let event_payload: String = ctx
         .wait_for_external_event_typed(TEST_EVENT, Some(Duration::from_secs(60)))
@@ -38,7 +38,7 @@ async fn test_workflow(ctx: WorkflowContext) -> dapr::workflow::Result<Option<St
         println!("Workflow received event payload: {event_payload}");
     }
 
-    let output: String = ctx.call_activity_typed(TEST_ACTIVITY, input).await?;
+    let output: String = ctx.call_activity_typed(SUCCESS_ACTIVITY, input).await?;
 
     let retry_policy = RetryPolicy::new(3, Duration::from_millis(100))
         .with_backoff_coefficient(2.0)
@@ -60,7 +60,7 @@ async fn test_workflow(ctx: WorkflowContext) -> dapr::workflow::Result<Option<St
     Ok(Some(serde_json::to_string(&output)?))
 }
 
-async fn test_activity(
+async fn success_activity(
     ctx: ActivityContext,
     input: Option<String>,
 ) -> dapr::workflow::Result<Option<String>> {
@@ -83,13 +83,14 @@ pub fn create_client() -> impl Future<Output = anyhow::Result<WorkflowClient>> {
     async {
         let mut workflow_client = WorkflowClient::new().await?;
 
+        /* Register workflow and activities */
         workflow_client
             .registry_mut()
             .add_workflow(TEST_WORKFLOW, test_workflow);
 
         workflow_client
             .registry_mut()
-            .add_activity(TEST_ACTIVITY, test_activity);
+            .add_activity(SUCCESS_ACTIVITY, success_activity);
 
         workflow_client
             .registry_mut()
