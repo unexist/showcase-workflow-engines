@@ -15,7 +15,7 @@ use topcoat::{
     router::{content::Json, route},
 };
 
-use crate::{client, db, todo::Todo};
+use crate::{db, todo::Todo};
 
 #[route(POST "/api/todos")]
 async fn create_todo(cx: &Cx, Json(todo): Json<Todo>) -> Result<Json<Todo>> {
@@ -29,18 +29,32 @@ async fn get_all(cx: &Cx) -> Result<Json<Vec<Todo>>> {
     Ok(Json(db(cx).get_all().await?))
 }
 
-#[derive(Default, serde::Serialize, Clone)]
-struct WorkflowReply {
-    id: String,
-}
+mod workflow_name {
+    use topcoat::{
+        Result,
+        context::Cx,
+        router::{content::Json, path_param, route},
+    };
 
-#[route(POST "/api/workflow")]
-async fn workflow_schedule(cx: &Cx) -> Result<Json<WorkflowReply>> {
-    match client(cx).schedule().await {
-        Ok(instance_id) => Ok(Json(WorkflowReply { id: instance_id })),
-        Err(err) => {
-            println!("Err={}", err);
-            Err(topcoat::Error::from_anyhow(err))
+    use crate::client;
+
+    #[derive(Default, serde::Serialize, Clone)]
+    struct WorkflowReply {
+        id: String,
+    }
+
+    path_param!(workflow_name: String else bad_request);
+
+    #[route(POST "/api/workflow/{workflow_name}")]
+    async fn workflow_schedule(cx: &Cx) -> Result<Json<WorkflowReply>> {
+        let name = workflow_name(cx)?;
+
+        match client(cx).schedule(&name).await {
+            Ok(instance_id) => Ok(Json(WorkflowReply { id: instance_id })),
+            Err(err) => {
+                println!("Err={}", err);
+                Err(topcoat::Error::from_anyhow(err))
+            }
         }
     }
 }

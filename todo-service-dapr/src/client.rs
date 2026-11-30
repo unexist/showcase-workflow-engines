@@ -97,13 +97,10 @@ impl TodoClient {
         bail!("Locking the client failed!");
     }
 
-    pub(crate) async fn schedule(&self) -> anyhow::Result<String> {
+    pub(crate) async fn schedule(&self, name: &str) -> anyhow::Result<String> {
         if let Ok(mut workflow_client) = self.workflow_client.try_lock() {
             let instance_id = workflow_client
-                .schedule_workflow(
-                    workflow::TEST_WORKFLOW,
-                    ScheduleOptions::new().with_input(1),
-                )
+                .schedule_workflow(name, ScheduleOptions::new().with_input(1))
                 .await?;
 
             println!("instance_id={}", instance_id);
