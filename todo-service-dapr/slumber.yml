@@ -96,6 +96,10 @@ requests:
                             done: true
                             title: string
 
+            event:
+                method: PUT
+                url: "{{todo_host}}/api/workflow/{{ response('schedule_success') | jsonpath('$.id') }}"
+
             metadata:
                 method: GET
                 url: "{{todo_host}}/api/workflow/{{ response('schedule_success') | jsonpath('$.id') }}"
