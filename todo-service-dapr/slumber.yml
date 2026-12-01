@@ -13,9 +13,9 @@ requests:
                 body:
                     type: json
                     data:
+                        title: string
                         description: string
                         done: true
-                        title: string
 
             list:
                 method: GET
@@ -32,9 +32,9 @@ requests:
                         body:
                             type: json
                             data:
+                                title: string
                                 description: string
                                 done: true
-                                title: string
 
                     client_retrieve:
                         name: retrieve
@@ -71,43 +71,29 @@ requests:
 
     workflow:
         requests:
-            schedule_success:
+            schedule:
                 method: POST
                 url: "{{todo_host}}/api/workflow"
                 body:
                     type: json
                     data:
-                        workflow: success
                         todo:
-                            description: string
-                            done: true
                             title: string
-
-
-            schedule_fail:
-                method: POST
-                url: "{{todo_host}}/api/workflow"
-                body:
-                    type: json
-                    data:
-                        workflow: fail
-                        todo:
                             description: string
-                            done: true
-                            title: string
+                            done: false
 
             event:
                 method: PUT
-                url: "{{todo_host}}/api/workflow/{{ response('schedule_success') | jsonpath('$.id') }}"
+                url: "{{todo_host}}/api/workflow/{{ response('schedule') | jsonpath('$.id') }}"
 
             metadata:
                 method: GET
-                url: "{{todo_host}}/api/workflow/{{ response('schedule_success') | jsonpath('$.id') }}"
+                url: "{{todo_host}}/api/workflow/{{ response('schedule') | jsonpath('$.id') }}"
 
             terminate:
                 method: PATCH
-                url: "{{todo_host}}/api/workflow/{{ response('schedule_success') | jsonpath('$.id') }}"
+                url: "{{todo_host}}/api/workflow/{{ response('schedule') | jsonpath('$.id') }}"
 
             purge:
                 method: DELETE
-                url: "{{todo_host}}/api/workflow/{{ response('schedule_success') | jsonpath('$.id') }}"
+                url: "{{todo_host}}/api/workflow/{{ response('schedule') | jsonpath('$.id') }}"
