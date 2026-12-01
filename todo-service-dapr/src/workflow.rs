@@ -19,7 +19,7 @@ use dapr::workflow::{
 };
 
 pub const TEST_WORKFLOW: &str = "TestWorkflow";
-const TEST_EVENT: &str = "TestEvent";
+pub const TEST_EVENT: &str = "TestEvent";
 const SUCCESS_ACTIVITY: &str = "SuccessActivity";
 const FAIL_ACTIVITY: &str = "FailActivity";
 

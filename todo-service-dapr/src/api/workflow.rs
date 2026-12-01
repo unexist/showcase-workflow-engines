@@ -72,9 +72,26 @@ mod instance_id {
         status: String,
     }
 
-    #[route(GET "/api/workflow/{instance_id}")]
+    #[route(GET "/api/workflow/{instance_id}")]
     pub(crate) async fn workflow_metadata(cx: &Cx) -> Result<Json<WorkflowStatus>> {
         let id = instance_id(cx)?.clone();
+
+        match client(cx).metadata(&id).await {
+            Ok(status) => Ok(Json(WorkflowStatus { id, status })),
+            Err(err) => {
+                println!("Err={}", err);
+                Err(topcoat::Error::from_anyhow(err))
+            }
+        }
+    }
+
+    #[route(PUT "/api/workflow/{instance_id}")]
+    pub(crate) async fn workflow_event(cx: &Cx) -> Result<Json<WorkflowStatus>> {
+        let id = instance_id(cx)?.clone();
+
+        if let anyhow::Result::Err(err) = client(cx).event(&id).await {
+            return Err(topcoat::Error::from_anyhow(err));
+        }
 
         match client(cx).metadata(&id).await {
             Ok(status) => Ok(Json(WorkflowStatus { id, status })),

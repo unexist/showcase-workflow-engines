@@ -13,13 +13,16 @@ use std::{sync::Arc, time::Duration};
 use dapr::{
     client::{ApiTokenInterceptor, ClientOptions},
     dapr::proto::runtime::v1::dapr_client::DaprClient,
-    workflow::{ScheduleOptions, WorkerHandle, WorkflowClient},
+    workflow::{EventOptions, ScheduleOptions, WorkerHandle, WorkflowClient},
 };
 
 use anyhow::bail;
 use tokio::sync::Mutex;
 
-use crate::{todo::Todo, workflow};
+use crate::{
+    todo::Todo,
+    workflow::{self, TEST_EVENT},
+};
 
 type TodoDaprClient = dapr::Client<
     DaprClient<
@@ -109,6 +112,16 @@ impl TodoClient {
             println!("instance_id={}", instance_id);
 
             return Ok(instance_id);
+        }
+
+        bail!("Locking the client failed!");
+    }
+
+    pub(crate) async fn event(&self, instance_id: &str) -> anyhow::Result<()> {
+        if let Ok(mut workflow_client) = self.workflow_client.try_lock() {
+            workflow_client
+                .raise_event(instance_id, TEST_EVENT, EventOptions::default())
+                .await?
         }
 
         bail!("Locking the client failed!");
