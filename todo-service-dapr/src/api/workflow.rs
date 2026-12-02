@@ -32,22 +32,16 @@ async fn get_all(cx: &Cx) -> Result<Json<Vec<Todo>>> {
 #[derive(Default, serde::Serialize, Clone)]
 struct WorkflowReply {
     id: String,
-}
-
-#[derive(Default, serde::Deserialize, Clone)]
-struct WorkflowCreate {
-    workflow: String,
-    #[allow(unused)]
     todo: Todo,
 }
 
 #[route(POST "/api/workflow")]
-async fn workflow_schedule(
-    cx: &Cx,
-    Json(create): Json<WorkflowCreate>,
-) -> Result<Json<WorkflowReply>> {
-    match client(cx).schedule(&create.workflow).await {
-        Ok(instance_id) => Ok(Json(WorkflowReply { id: instance_id })),
+async fn workflow_schedule(cx: &Cx, Json(todo): Json<Todo>) -> Result<Json<WorkflowReply>> {
+    match client(cx).schedule(&todo).await {
+        Ok(instance_id) => Ok(Json(WorkflowReply {
+            id: instance_id,
+            todo,
+        })),
         Err(err) => {
             println!("Err={}", err);
             Err(topcoat::Error::from_anyhow(err))
