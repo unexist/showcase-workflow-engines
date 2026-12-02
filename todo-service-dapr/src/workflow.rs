@@ -18,20 +18,23 @@ use dapr::workflow::{
     WorkflowContext, WorkflowContextExt, WorkflowError,
 };
 
-pub const TEST_WORKFLOW: &str = "TestWorkflow";
-pub const TEST_EVENT: &str = "TestEvent";
+use crate::todo::Todo;
+
+pub const TODO_WORKFLOW: &str = "TodoWorkflow";
+pub const TODO_EVENT: &str = "TodoEvent";
 const SUCCESS_ACTIVITY: &str = "SuccessActivity";
 const FAIL_ACTIVITY: &str = "FailActivity";
 
-static STAGE: AtomicI32 = AtomicI32::new(0);
-static FAIL_ACTIVITY_TRIES: AtomicI32 = AtomicI32::new(0);
+static FAIL_RETRIES: AtomicI32 = AtomicI32::new(0);
 
 async fn test_workflow(ctx: WorkflowContext) -> dapr::workflow::Result<Option<String>> {
-    let input: i32 = ctx.get_input_typed()?;
-    let _: String = ctx.call_activity_typed(SUCCESS_ACTIVITY, input).await?;
+    let input: String = ctx.get_input_typed()?;
+    let _: String = ctx
+        .call_activity_typed(SUCCESS_ACTIVITY, input.clone())
+        .await?;
 
     let event_payload: String = ctx
-        .wait_for_external_event_typed(TEST_EVENT, Some(Duration::from_secs(60)))
+        .wait_for_external_event_typed(TODO_EVENT, Some(Duration::from_secs(60)))
         .await?;
 
     if !ctx.is_replaying() {
@@ -64,19 +67,29 @@ async fn success_activity(
     ctx: ActivityContext,
     input: Option<String>,
 ) -> dapr::workflow::Result<Option<String>> {
-    let input: i32 = ctx.get_input(input.as_deref())?;
-    let stage = STAGE.fetch_add(input, Ordering::SeqCst) + input;
+    let input: String = ctx.get_input(input.as_deref())?;
+    let mut todo: Todo = serde_json::from_str(&input)?;
 
-    Ok(Some(serde_json::to_string(&format!("Stage: {stage}"))?))
+    todo.done = !todo.done;
+
+    let message = format!("todo={}", todo);
+
+    println!("input: {}", message);
+
+    Ok(Some(serde_json::to_string(&todo)?))
 }
 
 async fn fail_activity(
     _ctx: ActivityContext,
     _input: Option<String>,
 ) -> dapr::workflow::Result<Option<String>> {
-    FAIL_ACTIVITY_TRIES.fetch_add(1, Ordering::SeqCst);
+    let retries = FAIL_RETRIES.fetch_add(1, Ordering::SeqCst);
 
-    Err(WorkflowError::Other("Dummy activity error".to_string()))
+    let message = format!("Activity error retries={}", retries);
+
+    println!("{}", message);
+
+    Err(WorkflowError::Other(message))
 }
 
 pub fn create_client() -> impl Future<Output = anyhow::Result<WorkflowClient>> {
@@ -86,7 +99,7 @@ pub fn create_client() -> impl Future<Output = anyhow::Result<WorkflowClient>> {
         /* Register workflow and activities */
         workflow_client
             .registry_mut()
-            .add_workflow(TEST_WORKFLOW, test_workflow);
+            .add_workflow(TODO_WORKFLOW, test_workflow);
 
         workflow_client
             .registry_mut()
