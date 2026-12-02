@@ -77,10 +77,9 @@ requests:
                 body:
                     type: json
                     data:
-                        todo:
-                            title: string
-                            description: string
-                            done: false
+                        title: string
+                        description: string
+                        done: false
 
             event:
                 method: PUT
