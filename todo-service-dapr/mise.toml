@@ -50,7 +50,7 @@ run = "dapr init --container-runtime=podman"
 run = "curl -sSL https://raw.githubusercontent.com/diagridio/dev-dashboard/main/scripts/install.sh | sh"
 
 [tasks.dapr_podman_stop]
-run = "podman ps | awk '/dapr_/ { print $1; }' | xargs podman rm -f"
+run = "podman ps | awk '/dapr_/ { print $1; }' | xargs -r podman rm -f"
 
 [tasks.dapr_uninstall]
 run = "dapr uninstall"
