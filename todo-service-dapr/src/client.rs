@@ -21,7 +21,7 @@ use tokio::sync::Mutex;
 
 use crate::{
     todo::Todo,
-    workflow::{self, TEST_EVENT},
+    workflow::{self, TODO_EVENT, TODO_WORKFLOW},
 };
 
 type TodoDaprClient = dapr::Client<
@@ -100,12 +100,12 @@ impl TodoClient {
         bail!("Locking the client failed!");
     }
 
-    pub(crate) async fn schedule(&self, name: &str) -> anyhow::Result<String> {
+    pub(crate) async fn schedule(&self, todo: &Todo) -> anyhow::Result<String> {
         if let Ok(mut workflow_client) = self.workflow_client.try_lock() {
             let instance_id = workflow_client
                 .schedule_workflow(
-                    &format!("{}_activity", name),
-                    ScheduleOptions::new().with_input(1),
+                    TODO_WORKFLOW,
+                    ScheduleOptions::new().with_input(serde_json::to_string(&todo)?),
                 )
                 .await?;
 
@@ -120,7 +120,7 @@ impl TodoClient {
     pub(crate) async fn event(&self, instance_id: &str) -> anyhow::Result<()> {
         if let Ok(mut workflow_client) = self.workflow_client.try_lock() {
             workflow_client
-                .raise_event(instance_id, TEST_EVENT, EventOptions::default())
+                .raise_event(instance_id, TODO_EVENT, EventOptions::default())
                 .await?
         }
 
