@@ -13,6 +13,7 @@ mod workflow;
 mod api;
 mod client;
 mod database;
+mod logger;
 mod todo;
 
 use topcoat::{
@@ -77,6 +78,8 @@ async fn workflows_list(cx: &Cx) -> Result<impl View> {
 
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
+    logger::init()?;
+
     let router = Router::builder()
         .discover()
         .with(TodoDatabase::default())
