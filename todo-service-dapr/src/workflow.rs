@@ -17,6 +17,8 @@ use dapr::workflow::{
     ActivityContext, ActivityContextExt, ActivityOptions, RegistryExt, RetryPolicy, WorkflowClient,
     WorkflowContext, WorkflowContextExt, WorkflowError,
 };
+use log::info;
+use stdext::function_name;
 
 use crate::todo::Todo;
 
@@ -38,7 +40,7 @@ async fn test_workflow(ctx: WorkflowContext) -> dapr::workflow::Result<Option<St
         .await?;
 
     if !ctx.is_replaying() {
-        println!("Workflow received event payload: {event_payload}");
+        info!("Workflow received event payload: {event_payload}");
     }
 
     let output: String = ctx.call_activity_typed(SUCCESS_ACTIVITY, input).await?;
@@ -74,7 +76,7 @@ async fn success_activity(
 
     let message = format!("todo={}", todo);
 
-    println!("input: {}", message);
+    info!("{}: input: {}", function_name!(), message);
 
     Ok(Some(serde_json::to_string(&todo)?))
 }
@@ -87,7 +89,7 @@ async fn fail_activity(
 
     let message = format!("Activity error retries={}", retries);
 
-    println!("{}", message);
+    info!("{}: {}", function_name!(), message);
 
     Err(WorkflowError::Other(message))
 }

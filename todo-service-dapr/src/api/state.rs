@@ -20,10 +20,7 @@ use crate::{client, todo::Todo};
 async fn state_store(cx: &Cx, Json(todo): Json<Todo>) -> Result<Json<Todo>> {
     match client(cx).store(&todo).await {
         Ok(_) => Ok(Json(todo)),
-        Err(err) => {
-            println!("Err={}", err);
-            Err(topcoat::Error::from_anyhow(err))
-        }
+        Err(err) => Err(topcoat::Error::from_anyhow(err)),
     }
 }
 
@@ -31,10 +28,7 @@ async fn state_store(cx: &Cx, Json(todo): Json<Todo>) -> Result<Json<Todo>> {
 async fn state_retrieve(cx: &Cx) -> Result<Json<Todo>> {
     match client(cx).retrieve().await {
         Ok(todo) => Ok(Json(todo)),
-        Err(err) => {
-            println!("Err={}", err);
-            Err(topcoat::Error::from_anyhow(err))
-        }
+        Err(err) => Err(topcoat::Error::from_anyhow(err)),
     }
 }
 
@@ -42,9 +36,6 @@ async fn state_retrieve(cx: &Cx) -> Result<Json<Todo>> {
 async fn state_delete(cx: &Cx) -> Result<()> {
     match client(cx).delete().await {
         Ok(ok) => Ok(ok),
-        Err(err) => {
-            println!("Err={}", err);
-            Err(topcoat::Error::from_anyhow(err))
-        }
+        Err(err) => Err(topcoat::Error::from_anyhow(err)),
     }
 }
