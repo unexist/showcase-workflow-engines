@@ -15,19 +15,7 @@ use topcoat::{
     router::{content::Json, route},
 };
 
-use crate::{client, db, todo::Todo};
-
-#[route(POST "/api/todos")]
-async fn create_todo(cx: &Cx, Json(todo): Json<Todo>) -> Result<Json<Todo>> {
-    db(cx).push(&todo);
-
-    Ok(Json(todo))
-}
-
-#[route(GET "/api/todos")]
-async fn get_all(cx: &Cx) -> Result<Json<Vec<Todo>>> {
-    Ok(Json(db(cx).get_all().await?))
-}
+use crate::{client, todo::Todo};
 
 #[derive(Default, serde::Serialize, Clone)]
 struct WorkflowReply {
@@ -42,10 +30,7 @@ async fn workflow_schedule(cx: &Cx, Json(todo): Json<Todo>) -> Result<Json<Workf
             id: instance_id,
             todo,
         })),
-        Err(err) => {
-            println!("Err={}", err);
-            Err(topcoat::Error::from_anyhow(err))
-        }
+        Err(err) => Err(topcoat::Error::from_anyhow(err)),
     }
 }
 
@@ -72,10 +57,7 @@ mod instance_id {
 
         match client(cx).metadata(&id).await {
             Ok(status) => Ok(Json(WorkflowStatus { id, status })),
-            Err(err) => {
-                println!("Err={}", err);
-                Err(topcoat::Error::from_anyhow(err))
-            }
+            Err(err) => Err(topcoat::Error::from_anyhow(err)),
         }
     }
 
@@ -89,10 +71,7 @@ mod instance_id {
 
         match client(cx).metadata(&id).await {
             Ok(status) => Ok(Json(WorkflowStatus { id, status })),
-            Err(err) => {
-                println!("Err={}", err);
-                Err(topcoat::Error::from_anyhow(err))
-            }
+            Err(err) => Err(topcoat::Error::from_anyhow(err)),
         }
     }
 
@@ -102,10 +81,7 @@ mod instance_id {
 
         match client(cx).terminate(&id).await {
             Ok(ok) => Ok(ok),
-            Err(err) => {
-                println!("Err={}", err);
-                Err(topcoat::Error::from_anyhow(err))
-            }
+            Err(err) => Err(topcoat::Error::from_anyhow(err)),
         }
     }
 
@@ -115,10 +91,7 @@ mod instance_id {
 
         match client(cx).purge(&id).await {
             Ok(ok) => Ok(ok),
-            Err(err) => {
-                println!("Err={}", err);
-                Err(topcoat::Error::from_anyhow(err))
-            }
+            Err(err) => Err(topcoat::Error::from_anyhow(err)),
         }
     }
 }
