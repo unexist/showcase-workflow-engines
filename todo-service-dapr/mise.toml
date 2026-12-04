@@ -56,7 +56,11 @@ run = "podman ps | awk '/dapr_/ { print $1; }' | xargs -r podman rm -f"
 run = "dapr uninstall"
 
 [tasks.dapr_reinstall]
-depends = [ "dapr_podman_stop", "dapr_uninstall", "dapr_install" ]
+run = [
+    { task = "dapr_podman_stop" },
+    { task = "dapr_uninstall" },
+    { task = "dapr_install" },
+]
 
 [tasks.dapr_stop]
 run = "dapr stop"
