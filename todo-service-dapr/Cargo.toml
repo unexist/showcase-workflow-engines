@@ -10,13 +10,13 @@ repository = "https://hg.unexist.dev/showcase-workflow-engines"
 edition = "2024"
 
 [dependencies]
-anyhow = "1.0.104"
+anyhow = "1.0.105"
 serde = "1.0.229"
 tokio = { version = "1.54.1", features = ["rt-multi-thread", "macros"] }
 topcoat = { version = "0.12.1", features = ["router", "tower", "anyhow"] }
 dapr = "0.20.0"
 tonic = "0.14.9"
-serde_json = "1.0.154"
+serde_json = "1.0.157"
 stdext = "0.3.3"
-env_logger = "0.11.11"
+env_logger = "0.11.12"
 log = "0.4.35"
