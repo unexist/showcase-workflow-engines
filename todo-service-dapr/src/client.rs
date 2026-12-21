@@ -166,7 +166,7 @@ impl TodoClient {
     pub(crate) async fn persist(&self, todo: &Todo) -> anyhow::Result<()> {
         if let Ok(mut client) = self.dapr_client.try_lock() {
             let stmnt = format!(
-                "INSERT INTO todos (title, description, done) values ({}, {} {})",
+                "INSERT INTO todos (title, description, done) values ('{}', '{}'; {})",
                 todo.title, todo.description, todo.done
             );
 
@@ -180,7 +180,7 @@ impl TodoClient {
                 .invoke_binding(TODO_BINDING, vec![], "exec", Some(metadata))
                 .await?;
 
-            info!("{:?}", res);
+            info!("res={:?}", res);
 
             return Ok(());
         }
