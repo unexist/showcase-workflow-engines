@@ -31,9 +31,8 @@ static FAIL_RETRIES: AtomicI32 = AtomicI32::new(0);
 
 async fn test_workflow(ctx: WorkflowContext) -> dapr::workflow::Result<Option<String>> {
     let input: String = ctx.get_input_typed()?;
-    let _: String = ctx
-        .call_activity_typed(SUCCESS_ACTIVITY, input.clone())
-        .await?;
+
+    info!("Workflow started - waiting for event");
 
     let event_payload: String = ctx
         .wait_for_external_event_typed(TODO_EVENT, Some(Duration::from_secs(60)))
