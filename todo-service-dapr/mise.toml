@@ -46,8 +46,10 @@ run = "podman run -d --rm -p 6379:6379 --name redis docker.io/redis"
 [tasks.podman_postgres]
 run = """
 podman run -d --rm -p 5432:5432 --name postgres \
+    -e POSTGRES_DB=todo \
     -e POSTGRES_USER=todo \
     -e POSTGRES_PASSWORD=todo \
+    -v ./init.sql:/docker-entrypoint-initdb.d/init.sql \
     docker.io/postgres
 """
 
