@@ -96,3 +96,18 @@ requests:
             purge:
                 method: DELETE
                 url: "{{todo_host}}/api/workflow/{{ response('schedule') | jsonpath('$.id') }}"
+
+    database:
+        requests:
+            persist:
+                method: POST
+                url: "{{todo_host}}/api/database"
+                body:
+                    type: json
+                    data:
+                        title: string
+                        description: string
+                        done: false
+            hydrate:
+                method: GET
+                url: "{{todo_host}}/api/database"
