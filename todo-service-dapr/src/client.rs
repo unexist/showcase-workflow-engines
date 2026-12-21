@@ -17,12 +17,16 @@ use dapr::{
 };
 
 use anyhow::bail;
+use log::info;
+use map_macro::hash_map;
 use tokio::sync::Mutex;
 
 use crate::{
     todo::Todo,
     workflow::{self, TODO_EVENT, TODO_WORKFLOW},
 };
+
+const TODO_BINDING: &str = "tododb";
 
 type TodoDaprClient = dapr::Client<
     DaprClient<
@@ -156,6 +160,35 @@ impl TodoClient {
             return Ok(());
         }
 
+        bail!("Locking the client failed!");
+    }
+
+    pub(crate) async fn persist(&self, todo: &Todo) -> anyhow::Result<()> {
+        if let Ok(mut client) = self.dapr_client.try_lock() {
+            let stmnt = format!(
+                "INSERT INTO todos (title, description, done) values ({}, {} {})",
+                todo.title, todo.description, todo.done
+            );
+
+            let metadata = hash_map! {
+                String::from("sql") => stmnt
+            };
+
+            info!("metadata={:?}", metadata);
+
+            let res = client
+                .invoke_binding(TODO_BINDING, vec![], "exec", Some(metadata))
+                .await?;
+
+            info!("{:?}", res);
+
+            return Ok(());
+        }
+
+        bail!("Locking the client failed!");
+    }
+
+    pub(crate) async fn hydrate(&self) -> anyhow::Result<Todo> {
         bail!("Locking the client failed!");
     }
 }
