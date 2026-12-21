@@ -37,11 +37,19 @@ run = "bacon clippy"
 [tasks.topcoat]
 run = "PORT=8080 topcoat dev"
 
-[tasks.mongo]
+[tasks.podman_mongo]
 run = "podman run -d --rm -p 27017:27017 --name mongodb docker.io/mongo:5"
 
-[tasks.redis]
+[tasks.podman_redis]
 run = "podman run -d --rm -p 6379:6379 --name redis docker.io/redis"
+
+[tasks.podman_postgres]
+run = """
+podman run -d --rm -p 5432:5432 --name postgres \
+    -e POSTGRES_USER=todo \
+    -e POSTGRES_PASSWORD=todo \
+    docker.io/postgres
+"""
 
 [tasks.dapr_install]
 run = "dapr init --container-runtime=podman"
