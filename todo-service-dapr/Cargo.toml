@@ -12,7 +12,7 @@ edition = "2024"
 [dependencies]
 anyhow = "1.0.105"
 serde = "1.0.230"
-tokio = { version = "1.54.2", features = ["rt-multi-thread", "macros"] }
+tokio = { version = "1.55.0", features = ["rt-multi-thread", "macros"] }
 topcoat = { version = "0.12.1", features = ["router", "tower", "anyhow"] }
 dapr = "0.20.0"
 tonic = "0.14.11"
