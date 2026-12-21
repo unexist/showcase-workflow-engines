@@ -1,0 +1,13 @@
+apiVersion: dapr.io/v1alpha1
+kind: Component
+metadata:
+  name: sqldb
+  namespace: todo
+spec:
+  type: bindings.postgresql
+  version: v1
+  metadata:
+  - name: url # Required
+    value: "user=todo password=todo host=localhost port=5432 dbname=todo pool_min_conns=1 pool_max_conns=10"
+  - name: direction
+    value: "output" # direction of the postgresql binding
