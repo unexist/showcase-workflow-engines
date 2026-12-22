@@ -26,13 +26,18 @@ const SUCCESS_ACTIVITY: &str = "SuccessActivity";
 async fn test_workflow(ctx: WorkflowContext) -> dapr::workflow::Result<Option<String>> {
     let input: String = ctx.get_input_typed()?;
 
-    info!("Workflow started - waiting for event");
+    info!("Workflow {}: Input received {}", ctx.instance_id(), input);
+    info!("Workflow {}: Waiting for event", ctx.instance_id());
 
     let payload: String = ctx
         .wait_for_external_event_typed(TODO_EVENT, Some(Duration::from_secs(60)))
         .await?;
 
-    info!("Workflow running - event received: payload={}", payload);
+    info!(
+        "Workflow {}: Event received with payload={}",
+        ctx.instance_id(),
+        payload
+    );
 
     let retry_policy = RetryPolicy::new(3, Duration::from_millis(100))
         .with_backoff_coefficient(2.0)
@@ -42,12 +47,14 @@ async fn test_workflow(ctx: WorkflowContext) -> dapr::workflow::Result<Option<St
         .call_activity_with_options_typed(
             SUCCESS_ACTIVITY,
             ActivityOptions::new()
-                .with_input(input)
+                .try_with_input(input)?
                 .with_retry_policy(retry_policy),
         )
         .await?;
 
-    Ok(Some(serde_json::to_string(&result)?))
+    info!("Workflow {}: Result received {}", ctx.instance_id(), result);
+
+    Ok(Some(result))
 }
 
 async fn todo_activity(
@@ -59,9 +66,7 @@ async fn todo_activity(
 
     todo.done = !todo.done;
 
-    let message = format!("todo={}", todo);
-
-    info!("{}: input: {}", function_name!(), message);
+    info!("{}: input: {}", function_name!(), todo);
 
     Ok(Some(serde_json::to_string(&todo)?))
 }
