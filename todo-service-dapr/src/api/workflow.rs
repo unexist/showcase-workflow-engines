@@ -61,11 +61,20 @@ mod instance_id {
         }
     }
 
-    #[route(PUT "/api/workflow/{instance_id}")]
-    pub(crate) async fn workflow_event(cx: &Cx) -> Result<Json<WorkflowStatus>> {
-        let id = instance_id(cx)?.clone();
+    #[derive(Default, serde::Serialize, serde::Deserialize, Clone)]
+    struct WorkflowEvent {
+        done: bool,
+    }
 
-        if let anyhow::Result::Err(err) = client(cx).event(&id).await {
+    #[route(PUT "/api/workflow/{instance_id}")]
+    pub(crate) async fn workflow_event(
+        cx: &Cx,
+        Json(event_payload): Json<WorkflowEvent>,
+    ) -> Result<Json<WorkflowStatus>> {
+        let id = instance_id(cx)?.clone();
+        let payload = serde_json::to_string(&event_payload)?;
+
+        if let anyhow::Result::Err(err) = client(cx).event(&id, &payload).await {
             return Err(topcoat::Error::from_anyhow(err));
         }
 

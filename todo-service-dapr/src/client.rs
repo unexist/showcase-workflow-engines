@@ -121,10 +121,14 @@ impl TodoClient {
         bail!("Locking the client failed!");
     }
 
-    pub(crate) async fn event(&self, instance_id: &str) -> anyhow::Result<()> {
+    pub(crate) async fn event(&self, instance_id: &str, payload: &str) -> anyhow::Result<()> {
         if let Ok(mut workflow_client) = self.workflow_client.try_lock() {
             workflow_client
-                .raise_event(instance_id, TODO_EVENT, EventOptions::default())
+                .raise_event(
+                    instance_id,
+                    TODO_EVENT,
+                    EventOptions::new().with_payload(payload),
+                )
                 .await?
         }
 

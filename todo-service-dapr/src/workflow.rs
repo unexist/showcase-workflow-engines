@@ -28,13 +28,11 @@ async fn test_workflow(ctx: WorkflowContext) -> dapr::workflow::Result<Option<St
 
     info!("Workflow started - waiting for event");
 
-    let event_payload: String = ctx
+    let payload: String = ctx
         .wait_for_external_event_typed(TODO_EVENT, Some(Duration::from_secs(60)))
         .await?;
 
-    if !ctx.is_replaying() {
-        info!("Workflow received event payload: {event_payload}");
-    }
+    info!("Workflow running - event received: payload={}", payload);
 
     let retry_policy = RetryPolicy::new(3, Duration::from_millis(100))
         .with_backoff_coefficient(2.0)
