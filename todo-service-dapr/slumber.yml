@@ -84,6 +84,10 @@ requests:
             event:
                 method: PUT
                 url: "{{todo_host}}/api/workflow/{{ response('schedule') | jsonpath('$.id') }}"
+                body:
+                    type: json
+                    data:
+                        done: true
 
             metadata:
                 method: GET
