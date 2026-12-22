@@ -8,14 +8,11 @@
 //! This program can be distributed under the terms of the GNU GPLv2.
 //! See the file LICENSE for details.
 //!
-use std::{
-    sync::atomic::{AtomicI32, Ordering},
-    time::Duration,
-};
+use std::time::Duration;
 
 use dapr::workflow::{
     ActivityContext, ActivityContextExt, ActivityOptions, RegistryExt, RetryPolicy, WorkflowClient,
-    WorkflowContext, WorkflowContextExt, WorkflowError,
+    WorkflowContext, WorkflowContextExt,
 };
 use log::info;
 use stdext::function_name;
@@ -25,9 +22,6 @@ use crate::todo::Todo;
 pub const TODO_WORKFLOW: &str = "TodoWorkflow";
 pub const TODO_EVENT: &str = "TodoEvent";
 const SUCCESS_ACTIVITY: &str = "SuccessActivity";
-const FAIL_ACTIVITY: &str = "FailActivity";
-
-static FAIL_RETRIES: AtomicI32 = AtomicI32::new(0);
 
 async fn test_workflow(ctx: WorkflowContext) -> dapr::workflow::Result<Option<String>> {
     let input: String = ctx.get_input_typed()?;
@@ -42,29 +36,23 @@ async fn test_workflow(ctx: WorkflowContext) -> dapr::workflow::Result<Option<St
         info!("Workflow received event payload: {event_payload}");
     }
 
-    let output: String = ctx.call_activity_typed(SUCCESS_ACTIVITY, input).await?;
-
     let retry_policy = RetryPolicy::new(3, Duration::from_millis(100))
         .with_backoff_coefficient(2.0)
         .with_max_retry_interval(Duration::from_secs(1));
 
-    let fail_result = ctx
-        .call_activity_with_options_typed::<String>(
-            FAIL_ACTIVITY,
-            ActivityOptions::new().with_retry_policy(retry_policy),
+    let result: String = ctx
+        .call_activity_with_options_typed(
+            SUCCESS_ACTIVITY,
+            ActivityOptions::new()
+                .with_input(input)
+                .with_retry_policy(retry_policy),
         )
-        .await;
+        .await?;
 
-    if fail_result.is_ok() {
-        return Err(WorkflowError::Other(
-            "Unexpected no error executing fail activity".to_string(),
-        ));
-    }
-
-    Ok(Some(serde_json::to_string(&output)?))
+    Ok(Some(serde_json::to_string(&result)?))
 }
 
-async fn success_activity(
+async fn todo_activity(
     ctx: ActivityContext,
     input: Option<String>,
 ) -> dapr::workflow::Result<Option<String>> {
@@ -80,19 +68,6 @@ async fn success_activity(
     Ok(Some(serde_json::to_string(&todo)?))
 }
 
-async fn fail_activity(
-    _ctx: ActivityContext,
-    _input: Option<String>,
-) -> dapr::workflow::Result<Option<String>> {
-    let retries = FAIL_RETRIES.fetch_add(1, Ordering::SeqCst);
-
-    let message = format!("Activity error retries={}", retries);
-
-    info!("{}: {}", function_name!(), message);
-
-    Err(WorkflowError::Other(message))
-}
-
 pub fn create_client() -> impl Future<Output = anyhow::Result<WorkflowClient>> {
     async {
         let mut workflow_client = WorkflowClient::new().await?;
@@ -104,11 +79,7 @@ pub fn create_client() -> impl Future<Output = anyhow::Result<WorkflowClient>> {
 
         workflow_client
             .registry_mut()
-            .add_activity(SUCCESS_ACTIVITY, success_activity);
-
-        workflow_client
-            .registry_mut()
-            .add_activity(FAIL_ACTIVITY, fail_activity);
+            .add_activity(SUCCESS_ACTIVITY, todo_activity);
 
         Ok(workflow_client)
     }
